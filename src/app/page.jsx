@@ -35,6 +35,38 @@ const filters = [
     name: "Fade",
     value: "brightness(1.08) contrast(0.82) saturate(0.65)",
   },
+  {
+    name: "Golden Hour",
+    value: "brightness(1.08) contrast(0.95) saturate(1.15) sepia(0.22) hue-rotate(-5deg)",
+  },
+  {
+    name: "Rose",
+    value: "brightness(1.08) contrast(0.92) saturate(0.85) sepia(0.18) hue-rotate(-12deg)",
+  },
+  {
+    name: "Lofi",
+    value: "brightness(1.03) contrast(0.88) saturate(0.8) sepia(0.12) blur(0.35px)",
+  },
+  {
+    name: "Cinematic",
+    value: "brightness(0.98) contrast(1.1) saturate(1.2) sepia(0.1) hue-rotate(-8deg)",
+  },
+  {
+    name: "Forest",
+    value: "brightness(1.03) contrast(1.02) saturate(0.55) hue-rotate(8deg)",
+  },
+  {
+    name: "Lavender",
+    value: "brightness(1.12) contrast(0.86) saturate(0.7) hue-rotate(300deg)",
+  },
+  {
+    name: "Punch",
+    value: "brightness(1.04) contrast(1.2) saturate(1.28)",
+  },
+  {
+    name: "Crystal",
+    value: "brightness(1.15) contrast(0.88) saturate(0.2) hue-rotate(10deg)",
+  },
 ];
 
 export default function Home() {
