@@ -39,10 +39,12 @@ const filters = [
 
 export default function Home() {
   const videoRef = useRef(null);
+  const canvasRef = useRef(null);
 
   const [activeFilter, setActiveFilter] = useState(filters[0]);
   const [showFilters, setShowFilters] = useState(false);
   const [isMirrored, setIsMirrored] = useState(true);
+  const [capturedImage, setCapturedImage] = useState(null);
 
   useEffect(() => {
     let stream;
@@ -73,6 +75,65 @@ export default function Home() {
     };
   }, []);
 
+  function capturePhoto() {
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+
+    if (!video || !canvas) return;
+
+    const width = video.videoWidth;
+    const height = video.videoHeight;
+
+    if (!width || !height) return;
+
+    canvas.width = width;
+    canvas.height = height;
+
+    const ctx = canvas.getContext("2d");
+
+    if (!ctx) return;
+
+    // Apply filter
+    ctx.filter = activeFilter.value;
+
+    // Mirror
+    if (isMirrored) {
+      ctx.save();
+      ctx.translate(width, 0);
+      ctx.scale(-1, 1);
+    }
+
+    ctx.drawImage(video, 0, 0, width, height);
+
+    if (isMirrored) {
+      ctx.restore();
+    }
+
+    // Reset filter
+    ctx.filter = "none";
+
+    const image = canvas.toDataURL("image/jpeg", 0.95);
+
+    setCapturedImage(image);
+  }
+
+  function retakePhoto() {
+    setCapturedImage(null);
+  }
+
+  function savePhoto() {
+    if (!capturedImage) return;
+
+    const link = document.createElement("a");
+
+    link.href = capturedImage;
+    link.download = `aesthetic-camera-${Date.now()}.jpg`;
+
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+
   return (
     <main className="fixed inset-0 h-dvh w-screen overflow-hidden bg-black">
       {/* CAMERA */}
@@ -88,10 +149,26 @@ export default function Home() {
         }}
       />
 
+      {/* Hidden canvas */}
+      <canvas ref={canvasRef} className="hidden" />
+
       {/* Soft overlay */}
       <div className="pointer-events-none absolute inset-0 bg-linear-to-b from-black/20 via-transparent to-black/40" />
 
-      {/* FILTER AREA */}
+      {/* TITLE */}
+      <div className="pointer-events-none absolute left-0 right-0 top-0 flex justify-center pt-8">
+        <div className="text-center">
+          <h1 className="text-sm font-medium tracking-[0.4em] text-white/90 uppercase">
+            Rolling
+          </h1>
+
+          <p className="mt-1 text-[9px] tracking-[0.25em] text-white/50 uppercase">
+            Camera
+          </p>
+        </div>
+      </div>
+
+      {/* CAMERA CONTROLS */}
       <div className="absolute bottom-0 left-0 right-0 flex flex-col items-center pb-8">
         {/* FILTER OPTIONS */}
         <div
@@ -131,13 +208,13 @@ export default function Home() {
         </div>
 
         {/* BUTTONS */}
-        <div className="flex items-center gap-3">
-          {/* FLIP / MIRROR */}
+        <div className="flex items-center gap-5">
+          {/* FLIP */}
           <button
             onClick={() => setIsMirrored((prev) => !prev)}
             aria-label="Flip camera"
             className="
-              flex h-7 w-7 items-center justify-center
+              flex h-8 w-8 items-center justify-center
               rounded-full border border-white/40
               bg-black/30 backdrop-blur-xl
               shadow-2xl
@@ -162,12 +239,29 @@ export default function Home() {
             </svg>
           </button>
 
+          {/* CAPTURE */}
+          <button
+            onClick={capturePhoto}
+            aria-label="Take photo"
+            className="
+              flex h-16 w-16 items-center justify-center
+              rounded-full border-2 border-white
+              bg-white/10 backdrop-blur-xl
+              shadow-2xl
+              transition-all duration-200
+              hover:scale-105
+              active:scale-90
+            "
+          >
+            <div className="h-12 w-12 rounded-full bg-white transition-all duration-200" />
+          </button>
+
           {/* FILTER */}
           <button
             onClick={() => setShowFilters((prev) => !prev)}
             aria-label="Toggle filters"
             className="
-              flex h-7 w-7 items-center justify-center
+              flex h-8 w-8 items-center justify-center
               rounded-full border border-white/40
               bg-black/30 backdrop-blur-xl
               shadow-2xl
@@ -204,6 +298,140 @@ export default function Home() {
           </button>
         </div>
       </div>
+
+      {/* PHOTO PREVIEW MODAL */}
+      {capturedImage && (
+        <div className="absolute inset-0 z-50 flex items-center justify-center p-5">
+          {/* BACKDROP */}
+          <div
+            className="absolute inset-0 bg-black/70 backdrop-blur-md"
+            onClick={retakePhoto}
+          />
+
+          {/* MODAL */}
+          <div
+            className="
+        relative z-10 flex w-full max-w-3xl flex-col
+        overflow-hidden rounded-2xl
+        border border-white/15
+        bg-white/10
+        shadow-2xl
+        backdrop-blur-2xl
+        animate-[previewIn_0.35s_ease-out]
+      "
+          >
+            {/* PHOTO */}
+            <div className="relative overflow-hidden bg-black">
+              <img
+                src={capturedImage}
+                alt="Captured photo"
+                className="
+            max-h-[65dvh]
+            w-full
+            object-cover
+          "
+              />
+
+              {/* Photo gradient */}
+              <div className="pointer-events-none absolute inset-0 bg-linear-to-b from-black/10 via-transparent to-black/20" />
+
+              {/* FILTER LABEL */}
+              <div className="absolute left-4 top-4">
+                <div
+                  className="
+              rounded-full border border-white/20
+              bg-black/25 px-3 py-1.5
+              text-[10px] font-medium
+              tracking-[0.2em] text-white/80
+              uppercase backdrop-blur-xl
+            "
+                >
+                  {activeFilter.name}
+                </div>
+              </div>
+
+              {/* CLOSE */}
+              <button
+                onClick={retakePhoto}
+                aria-label="Close preview"
+                className="
+            absolute right-4 top-4
+            flex h-8 w-8 items-center justify-center
+            rounded-full border border-white/20
+            bg-black/25 text-white
+            backdrop-blur-xl
+            transition-all
+            hover:bg-white/20
+            active:scale-90
+          "
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                >
+                  <path d="M6 6l12 12" />
+                  <path d="M18 6L6 18" />
+                </svg>
+              </button>
+            </div>
+
+            {/* MODAL FOOTER */}
+            <div className="px-5 py-5">
+              <div className="mb-4 text-center">
+                <p className="text-sm font-medium text-white">
+                  Looks good?
+                </p>
+
+                <p className="mt-1 text-[11px] text-white/50">
+                  Save your moment or take another shot
+                </p>
+              </div>
+
+              <div className="flex gap-3">
+                {/* RETAKE */}
+                <button
+                  onClick={retakePhoto}
+                  className="
+              flex-1 rounded-full
+              border border-white/20
+              bg-white/5
+              py-3
+              text-sm font-medium text-white
+              backdrop-blur-xl
+              transition-all
+              hover:bg-white/10
+              active:scale-95
+            "
+                >
+                  Retake
+                </button>
+
+                {/* SAVE */}
+                <button
+                  onClick={savePhoto}
+                  className="
+              flex-1 rounded-full
+              bg-white
+              py-3
+              text-sm font-medium text-black
+              shadow-xl
+              transition-all
+              hover:scale-[1.02]
+              active:scale-95
+            "
+                >
+                  Save Photo
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
